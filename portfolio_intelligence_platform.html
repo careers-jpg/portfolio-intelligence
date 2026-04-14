@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Intelligence Platform — LDS Advisory</title>
+<meta name="description" content="Cross-portfolio benchmarking engine for PE funds. Pricing, margins, FTE ratios, growth vs peers, GTM effectiveness.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0B0B0F;--surface:#141419;--surface2:#1C1C24;--border:#2A2A35;--border2:#3A3A48;
+--text:#E8E6E1;--text2:#9A9890;--text3:#5F5E5A;
+--purple:#8B7FE8;--purple-bg:rgba(139,127,232,.1);--purple-border:rgba(139,127,232,.25);
+--green:#5DCAA5;--green-bg:rgba(93,202,165,.1);--green-border:rgba(93,202,165,.25);
+--red:#F09595;--red-bg:rgba(240,149,149,.1);--red-border:rgba(240,149,149,.25);
+--amber:#EF9F27;--amber-bg:rgba(239,159,39,.1);--amber-border:rgba(239,159,39,.25);
+--blue:#85B7EB;--blue-bg:rgba(133,183,235,.1);
+--mono:'JetBrains Mono',monospace;--sans:'DM Sans','Helvetica Neue',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+.app{max-width:1120px;margin:0 auto;padding:28px 24px 60px}
+
+/* Header */
+.header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.header-left h1{font-size:20px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.header-left h1 .live{font-size:10px;font-weight:600;letter-spacing:.06em;padding:3px 8px;border-radius:10px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);text-transform:uppercase}
+.header-left p{font-size:13px;color:var(--text2);margin-top:4px}
+.header-right{text-align:right}
+.header-right .brand{font-size:13px;font-weight:700;color:var(--purple);letter-spacing:.04em}
+.header-right .fund{font-size:12px;color:var(--text3);margin-top:2px}
+
+/* Controls */
+.controls{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px;align-items:center}
+.controls select{font-family:var(--sans);font-size:13px;padding:7px 12px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;cursor:pointer;outline:none}
+.controls select:hover{border-color:var(--border2)}
+.controls .search{font-family:var(--sans);font-size:13px;padding:7px 12px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;outline:none;width:200px}
+.controls .search::placeholder{color:var(--text3)}
+.controls .search:focus{border-color:var(--purple-border)}
+
+/* KPI strip */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:24px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+.kpi-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;font-weight:500}
+.kpi-value{font-size:22px;font-weight:700;margin-top:3px;font-family:var(--mono)}
+.kpi-delta{font-size:11px;margin-top:2px;font-weight:500}
+.kpi-delta.up{color:var(--green)}.kpi-delta.down{color:var(--red)}.kpi-delta.flat{color:var(--text3)}
+
+/* Grid layout */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+@media(max-width:720px){.grid-2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;overflow:hidden}
+.card-title{font-size:14px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-title .tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.04em}
+.tag-ai{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-border)}
+.tag-alert{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.tag-bench{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;font-weight:500;padding:8px 10px;border-bottom:1px solid var(--border)}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--surface2)}
+.co-name{font-weight:600;font-size:13px}
+.co-sector{font-size:11px;color:var(--text3)}
+.pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;display:inline-block}
+.pill-green{background:var(--green-bg);color:var(--green)}.pill-red{background:var(--red-bg);color:var(--red)}.pill-amber{background:var(--amber-bg);color:var(--amber)}.pill-blue{background:var(--blue-bg);color:var(--blue)}
+.mono{font-family:var(--mono);font-size:12px}
+.bar-cell{display:flex;align-items:center;gap:8px}
+.bar-bg{width:80px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;flex-shrink:0}
+.bar-fill{height:100%;border-radius:3px}
+
+/* Chart containers */
+.chart-wrap{position:relative;height:220px}
+
+/* Insights panel */
+.insights{background:var(--surface);border:1px solid var(--purple-border);border-radius:10px;padding:20px;margin-bottom:20px}
+.insights .card-title{color:var(--purple)}
+.insight-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:1.55}
+.insight-item:last-child{border-bottom:none}
+.insight-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:1px}
+.insight-icon.alert{background:var(--red-bg)}.insight-icon.opportunity{background:var(--green-bg)}.insight-icon.info{background:var(--amber-bg)}
+.insight-label{font-weight:600}
+.insight-text{color:var(--text2)}
+
+/* Footer */
+.footer{margin-top:32px;padding-top:20px;border-top:1px solid var(--border);font-size:11px;color:var(--text3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <h1>Portfolio intelligence platform <span class="live">Live</span></h1>
+      <p>Cross-portfolio benchmarking · Pricing · Margins · FTE ratios · Growth vs peers · GTM effectiveness</p>
+    </div>
+    <div class="header-right">
+      <div class="brand">LDS ADVISORY</div>
+      <div class="fund">Demo Fund IV · 8 portfolio companies</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <select id="fundFilter">
+      <option value="all">All companies</option>
+    </select>
+    <select id="sectorFilter">
+      <option value="all">All sectors</option>
+    </select>
+    <select id="metricView">
+      <option value="overview">Overview</option>
+      <option value="margins">Margin deep-dive</option>
+      <option value="fte">FTE efficiency</option>
+      <option value="gtm">GTM effectiveness</option>
+    </select>
+    <input class="search" type="text" placeholder="Search portfolio..." id="search">
+    <div style="margin-left:auto;font-size:12px;color:var(--text3)">Last sync: 14 Apr 2026 · 09:41 CET</div>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="kpi-strip">
+    <div class="kpi"><div class="kpi-label">Portfolio revenue</div><div class="kpi-value" id="kpiRev">—</div><div class="kpi-delta up" id="kpiRevD">—</div></div>
+    <div class="kpi"><div class="kpi-label">Weighted EBITDA margin</div><div class="kpi-value" id="kpiMargin">—</div><div class="kpi-delta" id="kpiMarginD">—</div></div>
+    <div class="kpi"><div class="kpi-label">Avg revenue / FTE</div><div class="kpi-value" id="kpiFTE">—</div><div class="kpi-delta" id="kpiFTED">—</div></div>
+    <div class="kpi"><div class="kpi-label">Median YoY growth</div><div class="kpi-value" id="kpiGrowth">—</div><div class="kpi-delta" id="kpiGrowthD">—</div></div>
+    <div class="kpi"><div class="kpi-label">Alerts</div><div class="kpi-value" style="color:var(--red)" id="kpiAlerts">—</div><div class="kpi-delta flat">Requires attention</div></div>
+  </div>
+
+  <!-- AI Insights -->
+  <div class="insights">
+    <div class="card-title"><span class="tag tag-ai">AI</span> Automated portfolio insights</div>
+    <div id="insightsContainer"></div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="tag tag-bench">Bench</span> EBITDA margin vs sector benchmark</div>
+      <div class="chart-wrap"><canvas id="marginChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="tag tag-bench">Bench</span> Revenue per FTE vs peers</div>
+      <div class="chart-wrap"><canvas id="fteChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Revenue growth trajectory</div>
+      <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">GTM efficiency — CAC payback (months)</div>
+      <div class="chart-wrap"><canvas id="gtmChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Portfolio table -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title">Portfolio company scorecard</div>
+    <div style="overflow-x:auto">
+      <table class="tbl" id="portTable">
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Revenue</th>
+            <th>EBITDA margin</th>
+            <th>Margin vs bench</th>
+            <th>YoY growth</th>
+            <th>Rev / FTE</th>
+            <th>FTE ratio</th>
+            <th>CAC payback</th>
+            <th>Health</th>
+          </tr>
+        </thead>
+        <tbody id="portBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pricing analysis -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title"><span class="tag tag-ai">AI</span> Pricing power analysis</div>
+    <div style="overflow-x:auto">
+      <table class="tbl" id="pricingTable">
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Avg price point</th>
+            <th>Price vs market</th>
+            <th>Last price change</th>
+            <th>Price elasticity</th>
+            <th>Pricing power</th>
+            <th>AI recommendation</th>
+          </tr>
+        </thead>
+        <tbody id="pricingBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>Portfolio Intelligence Platform · Demo instance · Data is illustrative only</div>
+    <div>Built by LDS Advisory · Powered by AI-enabled analytics</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const PORTFOLIO = [
+  {name:"FreshBox NL",sector:"Food & beverage",revenue:42,ebitda_margin:14,bench_margin:12,growth:18,fte:185,rev_per_fte:227,bench_fte:195,cac_payback:8,health:"strong",
+   price_avg:"€6.90/unit",price_vs_market:"+12%",last_price_change:"Q1 2026 (+4%)",elasticity:"Low",pricing_power:"High",pricing_rec:"Room for 3-5% increase in premium SKUs without volume loss",
+   country:"NL",holding_months:28,entry_mult:9.2},
+  {name:"CleanHaus BE",sector:"Household products",revenue:28,ebitda_margin:11,bench_margin:13,growth:6,fte:142,rev_per_fte:197,bench_fte:210,cac_payback:14,health:"underperform",
+   price_avg:"€4.20/unit",price_vs_market:"-8%",last_price_change:"Q3 2025 (+2%)",elasticity:"Medium",pricing_power:"Medium",pricing_rec:"Below market — test 5% increase on eco-line; monitor private label gap",
+   country:"BE",holding_months:36,entry_mult:7.5},
+  {name:"PetNova",sector:"Pet food",revenue:35,ebitda_margin:16,bench_margin:14,growth:22,fte:98,rev_per_fte:357,bench_fte:280,cac_payback:6,health:"strong",
+   price_avg:"€3.40/kg",price_vs_market:"+5%",last_price_change:"Q4 2025 (+6%)",elasticity:"Low",pricing_power:"High",pricing_rec:"Strong brand loyalty supports premium positioning; maintain current strategy",
+   country:"NL",holding_months:18,entry_mult:11.0},
+  {name:"BioVital",sector:"Health & wellness",revenue:19,ebitda_margin:21,bench_margin:18,growth:28,fte:64,rev_per_fte:297,bench_fte:240,cac_payback:5,health:"star",
+   price_avg:"€18.50/pack",price_vs_market:"+22%",last_price_change:"Q1 2026 (+8%)",elasticity:"Very low",pricing_power:"Very high",pricing_rec:"Premium justified by clinical positioning; expand pack sizes to increase basket",
+   country:"BE",holding_months:14,entry_mult:14.0},
+  {name:"BrewCraft",sector:"Beverages",revenue:24,ebitda_margin:9,bench_margin:11,growth:4,fte:110,rev_per_fte:218,bench_fte:230,cac_payback:18,health:"watch",
+   price_avg:"€2.80/unit",price_vs_market:"-3%",last_price_change:"Q2 2024 (+1%)",elasticity:"High",pricing_power:"Low",pricing_rec:"Commodity pressure; differentiate with limited editions before raising base price",
+   country:"NL",holding_months:42,entry_mult:8.0},
+  {name:"SkinFirst",sector:"Personal care",revenue:15,ebitda_margin:24,bench_margin:19,growth:35,fte:38,rev_per_fte:395,bench_fte:300,cac_payback:4,health:"star",
+   price_avg:"€14.90/unit",price_vs_market:"+18%",last_price_change:"Q4 2025 (+10%)",elasticity:"Very low",pricing_power:"Very high",pricing_rec:"DTC model supports premium; test wholesale pricing for Douglas/Etos expansion",
+   country:"NL",holding_months:10,entry_mult:16.0},
+  {name:"VerpakKing",sector:"Packaging (FMCG)",revenue:52,ebitda_margin:8,bench_margin:10,growth:3,fte:310,rev_per_fte:168,bench_fte:185,cac_payback:22,health:"underperform",
+   price_avg:"€0.12/unit",price_vs_market:"-5%",last_price_change:"Q1 2025 (+2%)",elasticity:"High",pricing_power:"Low",pricing_rec:"Cost-plus model under pressure; shift to value-based pricing on sustainable packaging line",
+   country:"BE",holding_months:48,entry_mult:6.5},
+  {name:"SnackWell",sector:"Snacks",revenue:31,ebitda_margin:13,bench_margin:12,growth:11,fte:145,rev_per_fte:214,bench_fte:200,cac_payback:10,health:"strong",
+   price_avg:"€3.20/pack",price_vs_market:"+2%",last_price_change:"Q3 2025 (+3%)",elasticity:"Medium",pricing_power:"Medium",pricing_rec:"At parity — introduce premium tier (protein/organic) to lift blended margin",
+   country:"NL",holding_months:24,entry_mult:9.5},
+];
+
+const INSIGHTS = [
+  {type:"alert",icon:"⚠",label:"CleanHaus BE",text:"EBITDA margin 2pp below sector benchmark for 3 consecutive quarters. FTE efficiency declining (€197k vs €210k bench). Recommend operational review and pricing audit."},
+  {type:"alert",icon:"⚠",label:"VerpakKing",text:"Revenue per FTE €168k — lowest in portfolio and 9% below packaging sector benchmark. CAC payback at 22 months signals GTM inefficiency. Consider commercial team restructuring."},
+  {type:"opportunity",icon:"↑",label:"SkinFirst",text:"Highest margin (24%) and growth (35%) in portfolio. Revenue per FTE 32% above personal care benchmark. Strong candidate for accelerated international expansion (Germany, France)."},
+  {type:"opportunity",icon:"↑",label:"BioVital",text:"Clinical positioning creates pricing moat — 22% price premium with very low elasticity. Current growth trajectory suggests doubling revenue within 18 months. Explore add-on acquisitions in supplements space."},
+  {type:"info",icon:"→",label:"Portfolio-wide",text:"Weighted EBITDA margin improved 1.2pp YoY driven by SkinFirst and BioVital. However, bottom quartile (BrewCraft, VerpakKing) is dragging aggregate returns. 3 of 8 companies have not adjusted pricing in 6+ months despite 2.1% input cost inflation."},
+  {type:"info",icon:"→",label:"FTE benchmark",text:"4 of 8 portfolio companies exceed sector FTE efficiency benchmarks. Correlation between DTC channel mix and revenue/FTE is 0.82 — companies with >40% DTC consistently outperform on this metric."},
+];
+
+// Populate filters
+const sectors = [...new Set(PORTFOLIO.map(p=>p.sector))].sort();
+const sectorSel = document.getElementById("sectorFilter");
+sectors.forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;sectorSel.appendChild(o)});
+const fundSel = document.getElementById("fundFilter");
+PORTFOLIO.forEach(p=>{const o=document.createElement("option");o.value=p.name;o.textContent=p.name;fundSel.appendChild(o)});
+
+function getFiltered(){
+  const f=fundSel.value, s=sectorSel.value, q=document.getElementById("search").value.toLowerCase();
+  return PORTFOLIO.filter(p=>
+    (f==="all"||p.name===f)&&(s==="all"||p.sector===s)&&
+    (p.name.toLowerCase().includes(q)||p.sector.toLowerCase().includes(q))
+  );
+}
+
+function fmt(v){return v>=1000?"€"+(v/1000).toFixed(1)+"B":"€"+v+"M"}
+function median(a){if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+
+function updateKPIs(data){
+  const totalRev=data.reduce((s,d)=>s+d.revenue,0);
+  const wMargin=data.reduce((s,d)=>s+d.ebitda_margin*d.revenue,0)/totalRev;
+  const avgFTE=Math.round(data.reduce((s,d)=>s+d.rev_per_fte,0)/data.length);
+  const medGrowth=median(data.map(d=>d.growth));
+  const alerts=data.filter(d=>d.health==="underperform"||d.health==="watch").length;
+
+  document.getElementById("kpiRev").textContent=fmt(totalRev);
+  document.getElementById("kpiRevD").textContent="▲ 12% YoY";document.getElementById("kpiRevD").className="kpi-delta up";
+  document.getElementById("kpiMargin").textContent=wMargin.toFixed(1)+"%";
+  document.getElementById("kpiMarginD").textContent="▲ 1.2pp YoY";document.getElementById("kpiMarginD").className="kpi-delta up";
+  document.getElementById("kpiFTE").textContent="€"+avgFTE+"k";
+  document.getElementById("kpiFTED").textContent=avgFTE>220?"▲ Above benchmark":"▼ Below benchmark";
+  document.getElementById("kpiFTED").className="kpi-delta "+(avgFTE>220?"up":"down");
+  document.getElementById("kpiGrowth").textContent=medGrowth+"%";
+  document.getElementById("kpiGrowthD").textContent="▲ vs 8% sector median";document.getElementById("kpiGrowthD").className="kpi-delta up";
+  document.getElementById("kpiAlerts").textContent=alerts;
+}
+
+function renderInsights(){
+  const c=document.getElementById("insightsContainer");
+  c.innerHTML=INSIGHTS.map(i=>`
+    <div class="insight-item">
+      <div class="insight-icon ${i.type}">${i.icon}</div>
+      <div><span class="insight-label">${i.label}:</span> <span class="insight-text">${i.text}</span></div>
+    </div>`).join("");
+}
+
+function healthPill(h){
+  const map={star:{c:"pill-green",t:"★ Star"},strong:{c:"pill-green",t:"Strong"},watch:{c:"pill-amber",t:"Watch"},underperform:{c:"pill-red",t:"Underperform"}};
+  const m=map[h]||{c:"pill-blue",t:h};
+  return `<span class="pill ${m.c}">${m.t}</span>`;
+}
+
+function marginBar(actual,bench){
+  const diff=actual-bench;
+  const color=diff>=0?"var(--green)":"var(--red)";
+  const w=Math.min(100,Math.abs(diff)*10+20);
+  return `<div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:${w}%;background:${color}"></div></div><span class="mono" style="color:${color}">${diff>=0?"+":""}${diff.toFixed(1)}pp</span></div>`;
+}
+
+function renderTable(data){
+  const body=document.getElementById("portBody");
+  body.innerHTML=data.map(d=>`<tr>
+    <td><div class="co-name">${d.name}</div><div class="co-sector">${d.sector} · ${d.country}</div></td>
+    <td class="mono">${fmt(d.revenue)}</td>
+    <td class="mono">${d.ebitda_margin}%</td>
+    <td>${marginBar(d.ebitda_margin,d.bench_margin)}</td>
+    <td class="mono" style="color:${d.growth>=15?"var(--green)":d.growth>=8?"var(--text)":"var(--amber)"}">${d.growth}%</td>
+    <td class="mono">€${d.rev_per_fte}k</td>
+    <td>${marginBar(d.rev_per_fte/10,d.bench_fte/10)}</td>
+    <td class="mono" style="color:${d.cac_payback<=8?"var(--green)":d.cac_payback<=14?"var(--amber)":"var(--red)"}">${d.cac_payback}mo</td>
+    <td>${healthPill(d.health)}</td>
+  </tr>`).join("");
+}
+
+function renderPricingTable(data){
+  const body=document.getElementById("pricingBody");
+  body.innerHTML=data.map(d=>{
+    const ppColor=d.pricing_power==="Very high"||d.pricing_power==="High"?"var(--green)":d.pricing_power==="Medium"?"var(--amber)":"var(--red)";
+    return `<tr>
+      <td><div class="co-name">${d.name}</div><div class="co-sector">${d.sector}</div></td>
+      <td class="mono">${d.price_avg}</td>
+      <td class="mono" style="color:${d.price_vs_market.startsWith("+")?"var(--green)":"var(--red)"}">${d.price_vs_market}</td>
+      <td style="font-size:12px">${d.last_price_change}</td>
+      <td style="font-size:12px">${d.elasticity}</td>
+      <td><span class="pill" style="background:${ppColor}22;color:${ppColor}">${d.pricing_power}</span></td>
+      <td style="font-size:12px;color:var(--text2);max-width:200px">${d.pricing_rec}</td>
+    </tr>`;
+  }).join("");
+}
+
+// Charts
+const chartDefaults={responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false}},
+  scales:{x:{grid:{color:"rgba(255,255,255,.04)"},ticks:{font:{size:11,family:"DM Sans"},color:"#5F5E5A"}},
+          y:{grid:{color:"rgba(255,255,255,.04)"},ticks:{font:{size:11,family:"DM Sans"},color:"#5F5E5A"}}}
+};
+
+let marginChart,fteChart,growthChart,gtmChart;
+
+function renderCharts(data){
+  const names=data.map(d=>d.name.split(" ")[0]);
+
+  if(marginChart)marginChart.destroy();
+  marginChart=new Chart(document.getElementById("marginChart"),{
+    type:"bar",
+    data:{labels:names,datasets:[
+      {label:"Actual",data:data.map(d=>d.ebitda_margin),backgroundColor:"#8B7FE877",borderColor:"#8B7FE8",borderWidth:1,borderRadius:4},
+      {label:"Benchmark",data:data.map(d=>d.bench_margin),backgroundColor:"#3A3A4877",borderColor:"#5F5E5A",borderWidth:1,borderRadius:4,borderDash:[4,4]}
+    ]},
+    options:{...chartDefaults,scales:{...chartDefaults.scales,y:{...chartDefaults.scales.y,title:{display:true,text:"EBITDA margin %",color:"#5F5E5A",font:{size:11}}}},
+      plugins:{...chartDefaults.plugins,tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.parsed.y+"%"}}}}
+  });
+
+  if(fteChart)fteChart.destroy();
+  fteChart=new Chart(document.getElementById("fteChart"),{
+    type:"bar",
+    data:{labels:names,datasets:[
+      {label:"Actual",data:data.map(d=>d.rev_per_fte),backgroundColor:"#5DCAA577",borderColor:"#5DCAA5",borderWidth:1,borderRadius:4},
+      {label:"Benchmark",data:data.map(d=>d.bench_fte),backgroundColor:"#3A3A4877",borderColor:"#5F5E5A",borderWidth:1,borderRadius:4}
+    ]},
+    options:{...chartDefaults,scales:{...chartDefaults.scales,y:{...chartDefaults.scales.y,title:{display:true,text:"€k per FTE",color:"#5F5E5A",font:{size:11}}}},
+      plugins:{...chartDefaults.plugins,tooltip:{callbacks:{label:c=>c.dataset.label+": €"+c.parsed.y+"k"}}}}
+  });
+
+  if(growthChart)growthChart.destroy();
+  const quarters=["Q1'25","Q2'25","Q3'25","Q4'25","Q1'26"];
+  growthChart=new Chart(document.getElementById("growthChart"),{
+    type:"line",
+    data:{labels:quarters,datasets:data.slice(0,5).map((d,i)=>{
+      const colors=["#8B7FE8","#5DCAA5","#EF9F27","#F09595","#85B7EB"];
+      const base=d.growth;
+      return{label:d.name.split(" ")[0],data:quarters.map((_,q)=>Math.round(base*(0.85+q*0.08+Math.random()*0.12)*10)/10),
+        borderColor:colors[i],backgroundColor:"transparent",borderWidth:2,tension:0.3,pointRadius:3,pointBackgroundColor:colors[i]};
+    })},
+    options:{...chartDefaults,plugins:{legend:{display:true,position:"bottom",labels:{color:"#9A9890",font:{size:11,family:"DM Sans"},boxWidth:12,padding:12}}},
+      scales:{...chartDefaults.scales,y:{...chartDefaults.scales.y,title:{display:true,text:"YoY growth %",color:"#5F5E5A",font:{size:11}}}}}
+  });
+
+  if(gtmChart)gtmChart.destroy();
+  gtmChart=new Chart(document.getElementById("gtmChart"),{
+    type:"bar",
+    data:{labels:names,datasets:[{
+      data:data.map(d=>d.cac_payback),
+      backgroundColor:data.map(d=>d.cac_payback<=8?"#5DCAA577":d.cac_payback<=14?"#EF9F2777":"#F0959577"),
+      borderColor:data.map(d=>d.cac_payback<=8?"#5DCAA5":d.cac_payback<=14?"#EF9F27":"#F09595"),
+      borderWidth:1,borderRadius:4
+    }]},
+    options:{...chartDefaults,indexAxis:"y",
+      scales:{x:{grid:{color:"rgba(255,255,255,.04)"},ticks:{font:{size:11},color:"#5F5E5A"},title:{display:true,text:"Months to payback",color:"#5F5E5A",font:{size:11}}},
+              y:{grid:{display:false},ticks:{font:{size:11,family:"DM Sans"},color:"#9A9890"}}},
+      plugins:{...chartDefaults.plugins,tooltip:{callbacks:{label:c=>c.parsed.x+" months"}}}}
+  });
+}
+
+function renderAll(){
+  const data=getFiltered();
+  updateKPIs(data);
+  renderTable(data);
+  renderPricingTable(data);
+  renderCharts(data);
+}
+
+renderInsights();
+renderAll();
+
+document.querySelectorAll("select").forEach(el=>el.addEventListener("change",renderAll));
+document.getElementById("search").addEventListener("input",renderAll);
+</script>
+</body>
+</html>
